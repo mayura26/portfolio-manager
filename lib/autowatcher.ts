@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { generateDailySummary } from "@/lib/autowatcher-ai";
+import { checkAutoWatcherEarnings } from "@/lib/autowatcher-earnings";
 import {
   formatAutoWatcherCrossingLabel,
   formatAutoWatcherMilestoneMessage,
@@ -26,6 +27,8 @@ export type AutoWatcherRunResult = {
   pnlFired: number;
   dailyFired: number;
   dailyDeferred: number;
+  earningsReminders: number;
+  earningsReports: number;
   skipped: number;
   failures: AutoWatcherItemResult[];
 };
@@ -50,6 +53,8 @@ export async function runAutoWatcher(): Promise<AutoWatcherRunResult> {
       autoWatcherThreshold: true,
       autoWatcherLastBand: true,
       autoWatcherLastDailyAt: true,
+      autoWatcherEarningsInitialized: true,
+      autoWatcherEarningsQuarter: true,
     },
   });
 
@@ -59,6 +64,8 @@ export async function runAutoWatcher(): Promise<AutoWatcherRunResult> {
       pnlFired: 0,
       dailyFired: 0,
       dailyDeferred: 0,
+      earningsReminders: 0,
+      earningsReports: 0,
       skipped: 0,
       failures: [],
     };
@@ -74,6 +81,8 @@ export async function runAutoWatcher(): Promise<AutoWatcherRunResult> {
   let dailyDeferred = 0;
   let skipped = 0;
   let processed = 0;
+  let earningsReminders = 0;
+  let earningsReports = 0;
   const failures: AutoWatcherItemResult[] = [];
   const milestoneNotifications: NotificationBatchCandidate[] = [];
   const dailyNotifications: NotificationBatchCandidate[] = [];
@@ -86,6 +95,17 @@ export async function runAutoWatcher(): Promise<AutoWatcherRunResult> {
       dailySummaryFired: false,
       dailySummaryDeferred: false,
     };
+
+    try {
+      const earnings = await checkAutoWatcherEarnings(inst);
+      earningsReminders += earnings.reminders;
+      earningsReports += earnings.reports;
+    } catch (err) {
+      failures.push({
+        ...result,
+        error: `Earnings: ${err instanceof Error ? err.message : String(err)}`,
+      });
+    }
 
     try {
       const position = positionMap.get(inst.id);
@@ -267,5 +287,14 @@ export async function runAutoWatcher(): Promise<AutoWatcherRunResult> {
     });
   }
 
-  return { processed, pnlFired, dailyFired, dailyDeferred, skipped, failures };
+  return {
+    processed,
+    pnlFired,
+    dailyFired,
+    dailyDeferred,
+    earningsReminders,
+    earningsReports,
+    skipped,
+    failures,
+  };
 }

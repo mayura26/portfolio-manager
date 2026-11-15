@@ -38,6 +38,7 @@ export function AutoWatcherToggle({ instrumentId, enabled, threshold }: Props) {
 
   return (
     <div
+      title="Daily monitoring, P&L milestones, day-before earnings reminders and published earnings reports"
       className={[
         "hairline inline-flex items-center gap-2.5 bg-surface-elevated px-3 py-2 text-xs transition-colors",
         enabled ? "border-accent/50" : "",

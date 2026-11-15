@@ -5,6 +5,12 @@ const yahoo = new YahooFinance({
   suppressNotices: ["yahooSurvey", "ripHistorical"],
 });
 
+export async function fetchEarningsSnapshot(yahooSymbol: string) {
+  return yahoo.quoteSummary(yahooSymbol, {
+    modules: ["calendarEvents", "earnings", "earningsHistory", "quoteType"],
+  });
+}
+
 type ChartOptions = Parameters<typeof yahoo.chart>[1];
 
 /**

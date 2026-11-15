@@ -1,12 +1,15 @@
 /**
  * AutoWatcher — fires P&L milestone notifications and AI daily summaries for
  * all instruments with autoWatcherEnabled = true that have open positions.
+ * Earnings reminders and reports cover every enabled instrument, including
+ * stocks without open positions. Run daily, including weekends, for reminders;
+ * run more frequently for timely detection of newly published results.
  * Run via:
  *   npm run cron:autowatcher
  */
 import "dotenv/config";
-import { recordCronRun } from "@/lib/cron-runs";
 import { runAutoWatcher } from "@/lib/autowatcher";
+import { recordCronRun } from "@/lib/cron-runs";
 import { db } from "@/lib/db";
 
 async function run() {
@@ -24,6 +27,8 @@ recordCronRun({
     pnlFired: r.pnlFired,
     dailyFired: r.dailyFired,
     dailyDeferred: r.dailyDeferred,
+    earningsReminders: r.earningsReminders,
+    earningsReports: r.earningsReports,
     skipped: r.skipped,
     failures: r.failures.length,
   }),

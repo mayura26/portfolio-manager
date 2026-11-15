@@ -28,12 +28,14 @@ function ensureVapid(): boolean {
 }
 
 export type CreateNotificationInput = {
+  dedupKey?: string;
   type: NotificationType;
   title: string;
   message: string;
   alertId?: string;
   metadata?: Record<string, unknown>;
   push?: boolean;
+  pushMessage?: string;
   visibleInInbox?: boolean;
   url?: string;
 };
@@ -44,20 +46,36 @@ export async function createNotification(input: CreateNotificationInput) {
     ? { ...(input.metadata ?? {}), url: input.url }
     : input.metadata;
 
-  const created = await db.notification.create({
-    data: {
-      type: input.type,
-      title: input.title,
-      message: input.message,
-      read: !visibleInInbox,
-      dismissed: !visibleInInbox,
-      alertId: input.alertId,
-      metadata: metadata ? (metadata as object) : undefined,
-    },
-  });
+  const created = await db.notification
+    .create({
+      data: {
+        dedupKey: input.dedupKey,
+        type: input.type,
+        title: input.title,
+        message: input.message,
+        read: !visibleInInbox,
+        dismissed: !visibleInInbox,
+        alertId: input.alertId,
+        metadata: metadata ? (metadata as object) : undefined,
+      },
+    })
+    .catch(async (error: unknown) => {
+      if (
+        input.dedupKey &&
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        return null;
+      }
+      throw error;
+    });
+
+  if (!created) return null;
 
   if (input.push !== false) {
-    await sendPush(input.title, input.message, {
+    await sendPush(input.title, input.pushMessage ?? input.message, {
       notificationId: created.id,
       alertId: input.alertId,
       url: input.url ?? "/notifications",

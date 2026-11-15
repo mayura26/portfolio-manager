@@ -40,7 +40,9 @@ export function NotificationItem({
   const content = (
     <>
       <p className="text-sm text-foreground">{notification.title}</p>
-      <p className="mt-1 text-sm text-muted">{notification.message}</p>
+      <p className="mt-1 whitespace-pre-line text-sm text-muted">
+        {notification.message}
+      </p>
       <p className="label mt-2">{formatRelative(notification.createdAt)}</p>
     </>
   );

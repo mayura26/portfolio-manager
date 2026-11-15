@@ -94,6 +94,8 @@ model Instrument {
   autoWatcherThreshold   Decimal   @default(10) @db.Decimal(8, 4)
   autoWatcherLastBand    Int?
   autoWatcherLastDailyAt DateTime?
+  autoWatcherEarningsQuarter String?
+  autoWatcherEarningsInitialized Boolean @default(false)
 
   trades         Trade[]
   prices         PriceHistory[]
@@ -346,6 +348,7 @@ enum NotificationType {
 }
 
 model Notification {
+  dedupKey  String?          @unique
   id        String           @id @default(cuid())
   type      NotificationType
   title     String
