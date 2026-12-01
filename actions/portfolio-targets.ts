@@ -116,7 +116,7 @@ export async function setPortfolioTargets(
     intendedBuyPrice: buyPrices[i].length > 0 ? buyPrices[i] : null,
     intendedSellPrice: sellPrices[i].length > 0 ? sellPrices[i] : null,
     trimAtGainPercent: trimGains[i].length > 0 ? trimGains[i] : null,
-    recommendationAction: recommendationActions[i],
+    recommendationAction: recommendationActions[i] || null,
     recommendationSource: recommendationSources[i] || "MANUAL",
     recommendationRationale: recommendationRationales[i],
     recommendationGeneratedAt: recommendationGeneratedAts[i],
@@ -175,7 +175,9 @@ export async function setPortfolioTargets(
           trimAtGainPercent: row.trimAtGainPercent ?? null,
           notes: row.notes ?? null,
           recommendationAction: row.recommendationAction,
-          recommendationSource: row.recommendationSource ?? "MANUAL",
+          recommendationSource: row.recommendationAction
+            ? (row.recommendationSource ?? "MANUAL")
+            : null,
           recommendationRationale: row.recommendationRationale,
           recommendationGeneratedAt: row.recommendationGeneratedAt
             ? new Date(row.recommendationGeneratedAt)
@@ -192,7 +194,9 @@ export async function setPortfolioTargets(
           trimAtGainPercent: row.trimAtGainPercent ?? null,
           notes: row.notes ?? null,
           recommendationAction: row.recommendationAction,
-          recommendationSource: row.recommendationSource ?? "MANUAL",
+          recommendationSource: row.recommendationAction
+            ? (row.recommendationSource ?? "MANUAL")
+            : null,
           recommendationRationale: row.recommendationRationale,
           recommendationGeneratedAt: row.recommendationGeneratedAt
             ? new Date(row.recommendationGeneratedAt)

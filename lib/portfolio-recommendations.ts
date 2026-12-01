@@ -50,12 +50,27 @@ export type RecommendationAiResult = {
 
 const MATERIAL_OVERWEIGHT_PERCENT = 2;
 
-export function determinePortfolioRecommendation(
-  input: RecommendationRuleInput,
-): RecommendationRuleResult {
+type SellRuleInput = Pick<
+  RecommendationRuleInput,
+  | "currentPrice"
+  | "forecastHighCase"
+  | "streetTargetHigh"
+  | "streetTargetMean"
+  | "intendedSellPrice"
+>;
+
+const HARD_LOCKED_SELL_PREFIX = "Hard-locked SELL";
+
+export function isHardLockedSell(rationale: string | null): boolean {
+  // Older AI responses used free text, and rule-only fallbacks started
+  // directly with the matched price rule.
+  return /hard[\s-]*locked\s+sell\b|^price is at or above the (active bull case|analyst (high|mean) target|intended sell price)/i.test(
+    rationale?.trim() ?? "",
+  );
+}
+
+export function getPortfolioSellRules(input: SellRuleInput): string[] {
   const sellRules: string[] = [];
-  const trimRules: string[] = [];
-  const buyRules: string[] = [];
 
   if (input.currentPrice != null) {
     if (
@@ -83,6 +98,18 @@ export function determinePortfolioRecommendation(
       sellRules.push("Price is at or above the intended sell price");
     }
   }
+  return sellRules;
+}
+
+export function determinePortfolioRecommendation(
+  input: RecommendationRuleInput,
+): RecommendationRuleResult {
+  const sellRules = getPortfolioSellRules(input);
+  if (sellRules.length > 0) {
+    return { action: "SELL", hardLocked: true, matchedRules: sellRules };
+  }
+  const trimRules: string[] = [];
+  const buyRules: string[] = [];
 
   const gainThreshold =
     input.trimAtGainPercent ?? input.globalGainThresholdPercent;
@@ -131,9 +158,6 @@ export function determinePortfolioRecommendation(
     buyRules.push("Price is below the analyst mean target");
   }
 
-  if (sellRules.length > 0) {
-    return { action: "SELL", hardLocked: true, matchedRules: sellRules };
-  }
   if (trimRules.length > 0) {
     return { action: "TRIM", hardLocked: true, matchedRules: trimRules };
   }
@@ -155,7 +179,10 @@ export function determinePortfolioRecommendation(
 export function fallbackRecommendationRationale(
   result: RecommendationRuleResult,
 ): string {
-  return result.matchedRules.join(". ");
+  const rationale = result.matchedRules.join(". ");
+  return result.hardLocked && result.action === "SELL"
+    ? `${HARD_LOCKED_SELL_PREFIX}. ${rationale}`
+    : rationale;
 }
 
 export async function analyzePortfolioRecommendation(
@@ -273,7 +300,10 @@ export async function analyzePortfolioRecommendation(
     typeof v === "number" && Number.isFinite(v) ? v : null;
   return {
     action: input.ruleResult.hardLocked ? input.ruleResult.action : action,
-    rationale: obj.rationale as string,
+    rationale:
+      input.ruleResult.hardLocked && input.ruleResult.action === "SELL"
+        ? fallbackRecommendationRationale(input.ruleResult)
+        : (obj.rationale as string),
     intendedBuyPrice: num(obj.intendedBuyPrice),
     intendedSellPrice: num(obj.intendedSellPrice),
     trimAtGainPercent: num(obj.trimAtGainPercent),

@@ -5,7 +5,12 @@ import {
   midpointPercent,
 } from "@/lib/allocation-range";
 import { db } from "@/lib/db";
+import { resolveActiveForecast } from "@/lib/forecasts";
 import { computeHoldings } from "@/lib/holdings";
+import {
+  getPortfolioSellRules,
+  isHardLockedSell,
+} from "@/lib/portfolio-recommendations";
 
 const ZERO = new Decimal(0);
 
@@ -187,6 +192,43 @@ export async function computePortfolioAllocation(
       isHeld: false,
     });
   }
+
+  await Promise.all(
+    rows
+      .filter(
+        (row) =>
+          row.recommendationAction === "SELL" &&
+          row.recommendationSource === "AI" &&
+          isHardLockedSell(row.recommendationRationale),
+      )
+      .map(async (row) => {
+        const latestClose =
+          row.marketPrice ??
+          (await db.priceHistory.findFirst({
+            where: { instrumentId: row.instrumentId },
+            orderBy: { date: "desc" },
+            select: { close: true },
+          }))?.close;
+        if (latestClose == null) return;
+
+        const forecast = await resolveActiveForecast(row.instrumentId);
+        const sellRules = getPortfolioSellRules({
+          currentPrice: latestClose.toNumber(),
+          intendedSellPrice: row.intendedSellPrice?.toNumber() ?? null,
+          forecastHighCase: forecast?.highCase?.toNumber() ?? null,
+          streetTargetHigh: forecast?.streetTargetHigh?.toNumber() ?? null,
+          streetTargetMean: forecast?.streetTargetMean?.toNumber() ?? null,
+        });
+        if (sellRules.length > 0) return;
+
+        row.recommendationAction = null;
+        row.recommendationSource = null;
+        row.recommendationRationale = null;
+        row.recommendationGeneratedAt = null;
+        row.recommendationModel = null;
+        row.recommendationReasoningEffort = null;
+      }),
+  );
 
   rows.sort((a, b) => {
     const av = a.marketValueBase;

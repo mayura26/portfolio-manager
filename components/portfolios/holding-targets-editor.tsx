@@ -287,7 +287,7 @@ export function HoldingTargetsEditor({
                 <input
                   type="hidden"
                   name="recommendationAction"
-                  value={r.recommendationAction || "BUY"}
+                  value={r.recommendationAction}
                 />
                 <input
                   type="hidden"

@@ -189,7 +189,7 @@ export const portfolioTargetsSchema = z
             intendedBuyPrice: positiveDecimal.optional().nullable(),
             intendedSellPrice: positiveDecimal.optional().nullable(),
             trimAtGainPercent: nonNegativeDecimal.optional().nullable(),
-            recommendationAction: z.enum(["BUY", "SELL", "TRIM"]),
+            recommendationAction: z.enum(["BUY", "SELL", "TRIM"]).nullable(),
             recommendationSource: z.enum(["MANUAL", "AI"]).optional(),
             recommendationRationale: z
               .string()
